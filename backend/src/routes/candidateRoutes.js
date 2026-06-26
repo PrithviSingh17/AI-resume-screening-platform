@@ -23,8 +23,11 @@ router.get(
   "/",
   protect,
   getCandidates,
+);
+router.get(
+  "/:id",
+  protect,
   getCandidateById
 );
-
 
 module.exports = router;

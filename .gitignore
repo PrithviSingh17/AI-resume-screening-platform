@@ -18,6 +18,9 @@ Thumbs.db
 dist/
 build/
 
+
+uploads/
+
 # Uploads
 backend/uploads/
 

@@ -3,7 +3,7 @@ const { extractText } = require("../services/pdfService");
 const ResumeAnalysis = require("../models/ResumeAnalysis");
 const JobDescription = require("../models/JobDescription");
 const { analyzeResume } = require("../services/geminiService");
-
+const { Op } = require("sequelize");
 
 const uploadCandidate = async (req, res) => {
   try {
@@ -84,14 +84,126 @@ await ResumeAnalysis.create({
 
 const getCandidates = async (req, res) => {
   try {
-    const candidates = await Candidate.findAll({
-      where: {
-        uploadedBy: req.user.id,
+    const {
+  search,
+  page = 1,
+  limit = 10,
+  sort = "createdAt",
+  order = "DESC",
+} = req.query;
+
+const whereClause = {
+  uploadedBy: req.user.id,
+};
+const pageNumber = parseInt(page, 10);
+const limitNumber = parseInt(limit, 10);
+
+const offset = (pageNumber - 1) * limitNumber;
+
+if (search) {
+  whereClause[Op.or] = [
+    {
+      name: {
+        [Op.iLike]: `%${search}%`,
       },
-      order: [["createdAt", "DESC"]],
+    },
+    {
+      email: {
+        [Op.iLike]: `%${search}%`,
+      },
+    },
+  ];
+}
+const totalCandidates = await Candidate.count({
+  where: whereClause,
+});
+const candidateSortableFields = [
+  "name",
+  "email",
+  "createdAt",
+];
+
+let orderClause = [["createdAt", "DESC"]];
+
+if (candidateSortableFields.includes(sort)) {
+  orderClause = [[sort, order.toUpperCase()]];
+}
+const candidates = await Candidate.findAll({
+  where: whereClause,
+   limit: limitNumber,
+
+  offset,
+
+      include: [
+        {
+          model: JobDescription,
+          attributes: ["title"],
+        },
+        {
+          model: ResumeAnalysis,
+          attributes: [
+            "overallScore",
+            "recommendation",
+          ],
+        },
+      ],
+
+      order: orderClause,
     });
 
-    res.json(candidates);
+    const response = candidates.map((candidate) => ({
+      id: candidate.id,
+      name: candidate.name,
+      email: candidate.email,
+
+      jobTitle: candidate.JobDescription
+        ? candidate.JobDescription.title
+        : null,
+
+      overallScore: candidate.ResumeAnalysis
+        ? candidate.ResumeAnalysis.overallScore
+        : null,
+
+      recommendation: candidate.ResumeAnalysis
+        ? candidate.ResumeAnalysis.recommendation
+        : null,
+
+      uploadedAt: candidate.createdAt,
+    }));
+    if (
+  sort === "overallScore" ||
+  sort === "recommendation"
+) {
+  response.sort((a, b) => {
+
+    let first = a[sort];
+    let second = b[sort];
+
+    if (first == null) first = "";
+    if (second == null) second = "";
+
+    if (sort === "overallScore") {
+
+      return order.toLowerCase() === "asc"
+        ? first - second
+        : second - first;
+
+    }
+
+    return order.toLowerCase() === "asc"
+      ? first.localeCompare(second)
+      : second.localeCompare(first);
+
+  });
+}
+
+    res.status(200).json({
+  candidates: response,
+  totalCandidates,
+  currentPage: pageNumber,
+  totalPages: Math.ceil(totalCandidates / limitNumber),
+  limit: limitNumber,
+});
   } catch (error) {
     console.error(error);
 
@@ -102,38 +214,39 @@ const getCandidates = async (req, res) => {
 };
 
 const getCandidateById = async (req, res) => {
-    try {
-        const candidate = await Candidate.findByPk(req.params.id);
-
-        if (!candidate) {
-            return res.status(404).json({
-                message: "Candidate not found"
-            });
-        }
-
-        const job = await JobDescription.findByPk(candidate.jobId);
-
-        const analysis = await ResumeAnalysis.findOne({
-            where: {
-                candidateId: candidate.id
-            }
-        });
-
-        res.json({
-            candidate,
-            job,
-            analysis
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        res.status(500).json({
-            message: "Server Error"
-        });
-
+  try {
+    const candidate = await Candidate.findOne({
+  where: {
+    id: req.params.id,
+    uploadedBy: req.user.id,
+  },
+});
+    if (!candidate) {
+      return res.status(404).json({
+        message: "Candidate not found",
+      });
     }
+
+    const job = await JobDescription.findByPk(candidate.jobId);
+
+    const analysis = await ResumeAnalysis.findOne({
+      where: {
+        candidateId: candidate.id,
+      },
+    });
+
+    res.status(200).json({
+      candidate,
+      job,
+      analysis,
+    });
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      message: "Server Error",
+    });
+  }
 };
 
 module.exports = {
