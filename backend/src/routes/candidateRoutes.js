@@ -6,10 +6,13 @@ const protect = require("../middleware/authMiddleware");
 
 const upload = require("../services/uploadService");
 
+
 const {
   uploadCandidate,
   getCandidates,
-  getCandidateById
+  getCandidateById,
+  semanticSearchCandidates,
+  backfillCandidateEmbeddings,
 } = require("../controllers/candidateController");
 
 router.post(
@@ -23,6 +26,17 @@ router.get(
   "/",
   protect,
   getCandidates,
+);
+router.get(
+  "/semantic-search",
+  protect,
+  semanticSearchCandidates
+);
+
+router.post(
+  "/backfill-embeddings",
+  protect,
+  backfillCandidateEmbeddings
 );
 router.get(
   "/:id",

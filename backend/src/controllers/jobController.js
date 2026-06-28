@@ -2,11 +2,29 @@ const JobDescription = require("../models/JobDescription");
 
 const createJob = async (req, res) => {
   try {
-    const { title, description, skills } = req.body;
+    const {
+      title,
+      department,
+      experienceLevel,
+      employmentType,
+      location,
+      description,
+      responsibilities,
+      requiredQualifications,
+      preferredQualifications,
+      skills,
+    } = req.body;
 
     const job = await JobDescription.create({
       title,
+      department,
+      experienceLevel,
+      employmentType,
+      location,
       description,
+      responsibilities,
+      requiredQualifications,
+      preferredQualifications,
       skills,
       createdBy: req.user.id,
     });
@@ -24,12 +42,8 @@ const createJob = async (req, res) => {
 const getAllJobs = async (req, res) => {
   try {
     const jobs = await JobDescription.findAll({
-      where: {
-        createdBy: req.user.id,
-      },
-      order: [["createdAt", "DESC"]],
-    });
-
+  order: [["createdAt", "DESC"]],
+});
     res.json(jobs);
   } catch (error) {
     console.error(error);

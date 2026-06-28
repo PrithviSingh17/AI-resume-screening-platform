@@ -38,6 +38,10 @@ const Candidate = sequelize.define(
     type: DataTypes.TEXT,
     allowNull: true
 },
+resumeEmbedding: {
+  type: DataTypes.JSONB,
+  allowNull: true,
+},
   },
   {
     timestamps: true,

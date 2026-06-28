@@ -15,10 +15,40 @@ const JobDescription = sequelize.define(
       allowNull: false,
     },
 
-    description: {
-      type: DataTypes.TEXT,
-      allowNull: false,
-    },
+    department: {
+  type: DataTypes.STRING,
+  allowNull: true,
+},
+
+experienceLevel: {
+  type: DataTypes.STRING,
+  allowNull: true,
+},
+
+employmentType: {
+  type: DataTypes.STRING,
+  allowNull: true,
+},
+
+location: {
+  type: DataTypes.STRING,
+  allowNull: true,
+},
+
+responsibilities: {
+  type: DataTypes.TEXT,
+  allowNull: true,
+},
+
+requiredQualifications: {
+  type: DataTypes.TEXT,
+  allowNull: true,
+},
+
+preferredQualifications: {
+  type: DataTypes.TEXT,
+  allowNull: true,
+},
 
     skills: {
       type: DataTypes.JSON,

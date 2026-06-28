@@ -39,6 +39,10 @@ const ResumeAnalysis = sequelize.define(
       type: DataTypes.INTEGER,
       allowNull: true,
     },
+    estimatedExperienceYears: {
+  type: DataTypes.FLOAT,
+  allowNull: true,
+},
 
     strengths: {
       type: DataTypes.JSON,
@@ -69,10 +73,12 @@ const ResumeAnalysis = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: true,
     },
+    
     prompt: {
     type: DataTypes.TEXT,
     allowNull: true
 },
+
 
 rawResponse: {
     type: DataTypes.TEXT,
